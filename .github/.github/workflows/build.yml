@@ -1,0 +1,44 @@
+name: Unpack ZIP
+on:
+  workflow_dispatch:
+    inputs:
+      zip_name:
+        description: 'ZIP file name in the repo root'
+        required: true
+        default: 'HM-Stream-full.zip'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack ZIP into repo root
+        env:
+          ZIP_NAME: ${{ github.event.inputs.zip_name }}
+        run: |
+          set -e
+          test -f "$ZIP_NAME" || { echo "ZIP not found: $ZIP_NAME"; ls -la; exit 1; }
+          rm -rf /tmp/unz && mkdir /tmp/unz
+          unzip -q "$ZIP_NAME" -d /tmp/unz
+          SRC=/tmp/unz
+          # If the ZIP wraps everything in one folder, go inside it
+          if [ "$(ls -A $SRC | wc -l)" -eq 1 ] && [ -d "$SRC/$(ls -A $SRC)" ]; then
+            SRC="$SRC/$(ls -A $SRC)"
+          fi
+          test -f "$SRC/gradlew" || { echo "gradlew not found in ZIP"; exit 1; }
+          rm -rf "$SRC/.github"
+          cp -a "$SRC"/. ./
+          rm -f "$ZIP_NAME"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Unpack $ZIP_NAME" || echo "Nothing to commit"
+          git push
+      - name: Start APK build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref main
