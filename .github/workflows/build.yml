@@ -19,9 +19,9 @@ jobs:
           java-version: 21
       - name: Build release
         env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          STORE_PASSWORD: kOROuIGXUNYzHjuQ2Ay7
           KEY_ALIAS: hmstream
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_PASSWORD: kOROuIGXUNYzHjuQ2Ay7
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleGithubRelease --no-daemon
